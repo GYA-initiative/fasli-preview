@@ -7,7 +7,7 @@ const num=n=>(n==null||isNaN(n)?'—':String(Math.round(n*10)/10));
 const pct=n=>(n==null||isNaN(n)?'—':num(n)+'%');
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const fmtDate=s=>{if(!s)return '—';try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'short',year:'numeric'}).format(new Date(s))}catch(e){return s}};
-const fmtTime=s=>{if(!s)return '—';try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(s))}catch(e){return s}};
+const fmtTime=s=>{if(!s)return '—';try{const d=new Date(s);const t=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}).format(d);const dm=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit'}).format(d);return dm+' · '+t}catch(e){return s}};
 const ago=s=>{if(!s)return '—';const d=(Date.now()-new Date(s).getTime())/1000;
   if(d<60)return 'دلوقتي';if(d<3600)return 'من '+Math.floor(d/60)+' دقيقة';if(d<86400)return 'من '+Math.floor(d/3600)+' ساعة';
   if(d<2592000)return 'من '+Math.floor(d/86400)+' يوم';return fmtDate(s)};
