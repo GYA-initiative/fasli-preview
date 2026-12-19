@@ -64,19 +64,19 @@ function classesOf(t){
 function classChips(t){
   const cs=classesOf(t);
   if(!cs.length)return '<span class="pill2">—</span>';
-  return cs.map(c=>`<span class="pill2">${esc(c.name)} · ${c.students.length} طالب</span>`).join(' ');
+  return '<span class="chips">'+cs.map(c=>`<span class="pill2">${esc(c.name)} · ${c.students.length} طالب</span>`).join('')+'</span>';
 }
 function teacherRow(t){
   const list=S.st[t.id]||[], as=S.as[t.id]||[];
   return `<tr class="trow" data-act="open" data-id="${esc(t.id)}">
     <td><div class="tname"><span class="av">${esc((t.name||'?').trim().charAt(0))}</span><div><b>${esc(t.name||'—')}</b><small dir="ltr">${esc(t.email||'')}</small></div></div></td>
-    <td>${classChips(t)}</td>
-    <td class="num" dir="ltr">${esc(t.phone||'—')}</td>
-    <td class="num"><span class="countlink">${list.length} طالب</span></td>
-    <td class="num">${as.length}</td>
-    <td class="num">${fmtDate(t.created_at)}</td>
-    <td class="num">${esc(ago(t.last_seen_at))}</td>
-    <td><button class="btn soft sm" data-act="open" data-id="${esc(t.id)}">التفاصيل</button></td>
+    <td class="cellcls" data-l="الفصول">${classChips(t)}</td>
+    <td class="num" data-l="التليفون" dir="ltr">${esc(t.phone||'—')}</td>
+    <td class="num" data-l="الطلاب"><span class="countlink">${list.length} طالب</span></td>
+    <td class="num" data-l="التقييمات">${as.length}</td>
+    <td class="num" data-l="سجّل في">${fmtDate(t.created_at)}</td>
+    <td class="num" data-l="آخر دخول">${esc(ago(t.last_seen_at))}</td>
+    <td class="cellact"><button class="btn soft sm" data-act="open" data-id="${esc(t.id)}">التفاصيل</button></td>
   </tr>`;
 }
 function shell(){
@@ -167,10 +167,10 @@ function rowFor(s){
   const st=stat(s.id);
   const cls=st.overall==null?'':st.overall>=75?'good':st.overall>=50?'mid':'bad';
   return `<tr><td><div class="tname"><span class="av sm">${esc((s.name||'?').trim().charAt(0))}</span><b>${esc(s.name)}</b></div></td>
-    <td class="num" dir="ltr">${esc(s.phone||'—')}</td>
-    <td class="num">${st.p}</td><td class="num">${st.a}</td>
-    <td class="num">${pct(st.att)}</td><td class="num">${pct(st.gr)}</td>
-    <td class="num"><span class="spct ${cls}">${pct(st.overall)}</span></td></tr>`;
+    <td class="num" data-l="رقم ولي الأمر" dir="ltr">${esc(s.phone||'—')}</td>
+    <td class="num" data-l="حضور">${st.p}</td><td class="num" data-l="غياب">${st.a}</td>
+    <td class="num" data-l="نسبة الحضور">${pct(st.att)}</td><td class="num" data-l="متوسط الدرجات">${pct(st.gr)}</td>
+    <td class="num" data-l="النسبة العامة"><span class="spct ${cls}">${pct(st.overall)}</span></td></tr>`;
 }
 function studentsView(){
   const q=S.sq.trim().toLowerCase();
