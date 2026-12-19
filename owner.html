@@ -14,18 +14,22 @@
 <link rel="stylesheet" href="style.css?v=4">
 <link rel="stylesheet" href="owner.css?v=4">
 <script>
-/* لوحة الإدارة بتفتح بالمفتاح بس — مفيش تسجيل دخول خالص.
-   اللينك اللي فيه ?k= بيسجّل المفتاح على الجهاز، وبعدها أي دخول من نفس الجهاز بيفتح على طول. */
+/* لوحة الإدارة بتفتح بجلسة على الجهاز، أو بمفتاح في اللينك كخطة بديلة.
+   لينك التفعيل (?act=) بيدّي جلسة مرة واحدة بس، وبعد كده العنوان بيتنضف. */
 (function(){
   try{
-    var k=(new URLSearchParams(location.search).get('k')||'').trim();
-    if(k){ try{ localStorage.setItem('fasli_owner_key',k); }catch(e){} }
-    else{
-      try{ k=(localStorage.getItem('fasli_owner_key')||'').trim(); }catch(e){ k=''; }
-      if(k){ try{ history.replaceState(null,'',location.pathname+'?k='+encodeURIComponent(k)); }catch(e){} }
+    var q=new URLSearchParams(location.search);
+    var k=(q.get('k')||'').trim();
+    var act=(q.get('act')||'').trim();
+    if(k&&!act){ try{ localStorage.setItem('fasli_owner_key',k); }catch(e){} }
+    if(!act&&!k){
+      var s=''; try{ s=localStorage.getItem('fasli_owner_session')||''; }catch(e){}
+      if(!s){
+        k=(localStorage.getItem('fasli_owner_key')||'').trim();
+        if(k){ try{ history.replaceState(null,'',location.pathname+'?k='+encodeURIComponent(k)); }catch(e){} }
+      }
     }
-    if(!k){ location.replace('index.html'); }
-  }catch(e){ location.replace('index.html'); }
+  }catch(e){}
 })();
 </script>
 </head>
