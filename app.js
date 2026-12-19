@@ -362,6 +362,7 @@ function studentModal(id){
     <p class="muted">اسم الطالب ورقم ولي الأمر (برمز الدولة) عشان تقدر تبعتله من صفحة الطالب.</p>
     <div class="field"><label>اسم الطالب</label><input id="sn" maxlength="50" value="${s?esc(s.name):''}" placeholder="مثال: فهد الدوسري"></div>
     <div class="field"><label>رقم ولي الأمر</label><input id="sp" class="ltr" maxlength="20" value="${s?esc(s.phone||''):''}" placeholder="05xxxxxxxx"></div>
+    <div class="field"><label>الفصل</label><input id="sc2" maxlength="20" value="${esc(s?(s.class||DB.className||''):(DB.className||''))}" placeholder="مثال: 3/2"></div>
     <div class="mact"><button class="btn primary" data-act="save-student" data-id="${s?s.id:''}">حفظ</button>
     <button class="btn ghost" data-act="close-modal">إلغاء</button></div>`);
   setTimeout(()=>{const el=$('#sn');if(el)el.focus()},40);
@@ -372,16 +373,17 @@ async function saveStudent(id){
   if(n.length<2){toast('اكتب اسم الطالب');return}
   if(p&&!/^\+?\d{8,15}$/.test(p)){toast('رقم ولي الأمر لازم يكون أرقام برمز الدولة');return}
   const ph=p.replace(/^\+/,'');
+  const cl=($('#sc2')?$('#sc2').value.trim():'')||DB.className||'';
   if(ONLINE){
-    const r=id?await Store.updateStudent(id,n,ph):await Store.addStudent(n,ph);
+    const r=id?await Store.updateStudent(id,n,ph,cl):await Store.addStudent(n,ph,cl);
     if(!r.ok){toast('مش قادر أحفظ — '+r.message);return}
-    if(id){const s=DB.students.find(x=>x.id===id);if(s){s.name=n;s.phone=ph}}
-    else DB.students.push({id:r.row.id,name:n,phone:ph});
+    if(id){const s=DB.students.find(x=>x.id===id);if(s){s.name=n;s.phone=ph;s.class=cl}}
+    else DB.students.push({id:r.row.id,name:n,phone:ph,class:cl});
   }else{
     if(id){
-      const s=DB.students.find(x=>x.id===id);if(s){s.name=n;s.phone=ph}
+      const s=DB.students.find(x=>x.id===id);if(s){s.name=n;s.phone=ph;s.class=cl}
     }else{
-      DB.students.push({id:uid(),name:n,phone:ph});
+      DB.students.push({id:uid(),name:n,phone:ph,class:cl});
     }
     save();
   }
