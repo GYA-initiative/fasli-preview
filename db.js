@@ -95,7 +95,7 @@ const Store={
  }
  if(!t)return null;
  const [students,assessments,attendance,grades]=await Promise.all([
- fasliFetchAll('fasli_students','id,name,phone,created_at',q=>q.eq('teacher_id',uid).order('created_at',{ascending:true})),
+ fasliFetchAll('fasli_students','id,name,phone,class_name,created_at',q=>q.eq('teacher_id',uid).order('created_at',{ascending:true})),
  fasliFetchAll('fasli_assessments','id,name,max,day,created_at',q=>q.eq('teacher_id',uid).order('created_at',{ascending:true})),
  fasliFetchAll('fasli_attendance','student_id,day,status',q=>q.eq('teacher_id',uid)),
  fasliFetchAll('fasli_grades','assessment_id,student_id,score',q=>q.eq('teacher_id',uid))
@@ -107,19 +107,19 @@ const Store={
  v:1,online:true,
  teacher:{id:t.user_id,name:t.name,email:t.email,phone:t.phone||''},
  className:t.class_name||'',
- students:students.map(s=>({id:s.id,name:s.name,phone:s.phone||''})),
+ students:students.map(s=>({id:s.id,name:s.name,phone:s.phone||'',class:s.class_name||t.class_name||''})),
  assessments:assessments.map(a=>({id:a.id,name:a.name,max:Number(a.max),date:a.day||''})),
  attendance:att,grades:gr
  };
  },
 
- async addStudent(name,phone){
+ async addStudent(name,phone,cls){
  const uid=await this.uid();
- const {data,error}=await sb.from('fasli_students').insert({teacher_id:uid,name,phone:phone||null}).select('id,name,phone').single();
+ const {data,error}=await sb.from('fasli_students').insert({teacher_id:uid,name,phone:phone||null,class_name:cls||null}).select('id,name,phone,class_name').single();
  return error?{ok:false,message:error.message}:{ok:true,row:data};
  },
- async updateStudent(id,name,phone){
- const {error}=await sb.from('fasli_students').update({name,phone:phone||null}).eq('id',id);
+ async updateStudent(id,name,phone,cls){
+ const {error}=await sb.from('fasli_students').update({name,phone:phone||null,class_name:cls||null}).eq('id',id);
  return error?{ok:false,message:error.message}:{ok:true};
  },
  async deleteStudent(id){
@@ -177,7 +177,7 @@ const Store={
  const srcStudents=(src.students||[]).filter(s=>s&&String(s.name||'').trim());
  if(!srcStudents.length)return {ok:false,message:'مفيش طلاب في البيانات القديمة'};
  const {data:rows,error}=await sb.from('fasli_students')
- .insert(srcStudents.map(s=>({teacher_id:uid,name:String(s.name).trim(),phone:String(s.phone||'').replace(/^\+/,'')||null})))
+ .insert(srcStudents.map(s=>({teacher_id:uid,name:String(s.name).trim(),phone:String(s.phone||'').replace(/^\+/,'')||null,class_name:(s.class||src.className||null)})))
  .select('id');
  if(error)return {ok:false,message:error.message};
  const map={};
