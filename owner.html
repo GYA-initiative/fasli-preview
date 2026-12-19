@@ -18,7 +18,13 @@
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="db.js?v=3"></script>
-<script src="owner.js?v=2"></script>
-<script src="owner-fix.js?v=1"></script>
+<script>
+(function(){
+  var k=(new URLSearchParams(location.search).get('k')||'').trim();
+  function add(src){var s=document.createElement('script');s.src=src;document.body.appendChild(s);}
+  if(k){ add('owner-link.js?v=1'); }
+  else { add('owner.js?v=2'); add('owner-fix.js?v=1'); }
+})();
+</script>
 </body>
 </html>
