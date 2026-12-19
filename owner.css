@@ -92,7 +92,8 @@
  .panehead{display:block}
  .panehead .search{max-width:none;margin-top:10px}
  .chatgrid{grid-template-columns:1fr}
- .roomlist{max-height:200px}
+ .roomlist{max-height:none;overflow:visible}
+ .chatcard{min-height:0}
 
  /* جدول المعلمين والطلاب بيتحول لكروت على الموبايل */
  .card.tablewrap{overflow:visible;padding:0;background:transparent;border:0;box-shadow:none}
