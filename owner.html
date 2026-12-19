@@ -22,7 +22,7 @@
 (function(){
   var k=(new URLSearchParams(location.search).get('k')||'').trim();
   function add(src){var s=document.createElement('script');s.src=src;document.body.appendChild(s);}
-  if(k){ add('owner-link.js?v=1'); }
+  if(k){ add('owner-link.js?v=2'); }
   else { add('owner.js?v=2'); add('owner-fix.js?v=1'); }
 })();
 </script>
