@@ -28,7 +28,7 @@ const KEY=(new URLSearchParams(location.search).get('k')||'').trim();
 const S={D:null,st:{},as:{},att:{},gr:{},msgs:[],view:'teachers',tid:null,q:'',sq:'',room:'group',timer:null};
 const root=document.getElementById('root');
 const _st=document.createElement('style');
-_st.textContent='.countlink{display:inline-block;background:#eaf1ff;color:#1f4fd6;border-radius:9px;padding:3px 10px;font-weight:800;font-size:12px}.countlink:hover{background:#dbe7ff}';
+_st.textContent='.classblock{margin:10px 0 16px}.classblock+.classblock{border-top:1px solid #eef2f8;padding-top:12px}.classhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}.classhead b{font-size:13.5px}.countlink{display:inline-block;background:#eaf1ff;color:#1f4fd6;border-radius:9px;padding:3px 10px;font-weight:800;font-size:12px}.countlink:hover{background:#dbe7ff}';
 document.head.appendChild(_st);
 
 function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
@@ -55,11 +55,22 @@ function stat(sid){
   let o=null;if(att!=null&&gr!=null)o=att*.5+gr*.5;else if(att!=null)o=att;else if(gr!=null)o=gr;
   return {p:a.p,a:a.a,att,gr,overall:o};
 }
+function classesOf(t){
+  const list=S.st[t.id]||[], map={};
+  list.forEach(s=>{const c=s.class_name||t.class_name||'—';(map[c]=map[c]||[]).push(s)});
+  if(!Object.keys(map).length&&t.class_name)map[t.class_name]=[];
+  return Object.keys(map).map(c=>({name:c,students:map[c]}));
+}
+function classChips(t){
+  const cs=classesOf(t);
+  if(!cs.length)return '<span class="pill2">—</span>';
+  return cs.map(c=>`<span class="pill2">${esc(c.name)} · ${c.students.length} طالب</span>`).join(' ');
+}
 function teacherRow(t){
   const list=S.st[t.id]||[], as=S.as[t.id]||[];
   return `<tr class="trow" data-act="open" data-id="${esc(t.id)}">
     <td><div class="tname"><span class="av">${esc((t.name||'?').trim().charAt(0))}</span><div><b>${esc(t.name||'—')}</b><small dir="ltr">${esc(t.email||'')}</small></div></div></td>
-    <td><span class="pill2">${esc(t.class_name||'—')}</span></td>
+    <td>${classChips(t)}</td>
     <td class="num" dir="ltr">${esc(t.phone||'—')}</td>
     <td class="num"><span class="countlink">${list.length} طالب</span></td>
     <td class="num">${as.length}</td>
@@ -108,7 +119,7 @@ function teachersView(){
       <div class="search">${I.search}<input id="oq" placeholder="ابحث بالاسم أو الإيميل أو الفصل" value="${esc(S.q)}"></div>
     </div>
     <div id="olist">${list.length?`<div class="card tablewrap"><table class="otable">
-      <thead><tr><th>المعلم</th><th>الفصل</th><th>التليفون</th><th>الطلاب</th><th>التقييمات</th><th>سجّل في</th><th>آخر دخول</th><th></th></tr></thead>
+      <thead><tr><th>المعلم</th><th>الفصول</th><th>التليفون</th><th>الطلاب</th><th>التقييمات</th><th>سجّل في</th><th>آخر دخول</th><th></th></tr></thead>
       <tbody>${list.map(teacherRow).join('')}</tbody></table></div>`
     :`<div class="card empty">${S.D.teachers.length?'مفيش معلم بالبحث ده':'لسه مفيش معلمين مسجلين على المنصة'}</div>`}</div>`;
 }
@@ -116,15 +127,7 @@ function teacherView(){
   const t=S.D.teachers.find(x=>x.id===S.tid);
   if(!t)return '<div class="card empty">المعلم مش موجود</div>';
   const list=S.st[t.id]||[], as=S.as[t.id]||[];
-  const rows=list.map(s=>{
-    const st=stat(s.id);
-    const cls=st.overall==null?'':st.overall>=75?'good':st.overall>=50?'mid':'bad';
-    return `<tr><td><div class="tname"><span class="av sm">${esc((s.name||'?').trim().charAt(0))}</span><b>${esc(s.name)}</b></div></td>
-      <td class="num" dir="ltr">${esc(s.phone||'—')}</td>
-      <td class="num">${st.p}</td><td class="num">${st.a}</td>
-      <td class="num">${pct(st.att)}</td><td class="num">${pct(st.gr)}</td>
-      <td class="num"><span class="spct ${cls}">${pct(st.overall)}</span></td></tr>`;
-  }).join('');
+  const rows='';
   const assess=as.map(a=>{
     let tot=0,cnt=0;
     S.D.grades.forEach(g=>{if(g.assessment_id===a.id&&g.score!=null&&Number(a.max)>0){tot+=clamp(Number(g.score)/Number(a.max)*100,0,100);cnt++}});
@@ -137,7 +140,7 @@ function teacherView(){
       <div><h2>${esc(t.name||'—')}</h2><div class="pills">
         <span class="pill" dir="ltr">${esc(t.email||'—')}</span>
         ${t.phone?`<span class="pill phone" dir="ltr">${I.phone} ${esc(t.phone)}</span>`:''}
-        <span class="pill">الفصل ${esc(t.class_name||'—')}</span></div></div>
+        <span class="pill">${classesOf(t).length>1?classesOf(t).length+' فصول':'الفصل '+esc(t.class_name||'—')}</span></div></div>
     </div><div class="sright">
       <button class="btn primary" data-act="chat-with" data-id="${esc(t.id)}">${I.chat} رسالة للمعلم</button>
     </div></div>
@@ -147,14 +150,27 @@ function teacherView(){
       <div class="stat"><span class="ico green">${I.cal}</span><div><small>سجّل في</small><b class="sm2">${fmtDate(t.created_at)}</b></div></div>
       <div class="stat"><span class="ico amber">${I.cal}</span><div><small>آخر دخول</small><b class="sm2">${esc(ago(t.last_seen_at))}</b></div></div>
     </div>
-    <div class="card sect"><div class="secthead"><h3>طلاب الفصل</h3><span class="muted">${list.length} طالب</span></div>
-      ${list.length?`<div class="tablewrap"><table class="otable">
-        <thead><tr><th>الطالب</th><th>رقم ولي الأمر</th><th>حضور</th><th>غياب</th><th>نسبة الحضور</th><th>متوسط الدرجات</th><th>النسبة العامة</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>`:'<div class="empty sm">الفصل لسه فاضي</div>'}
+    <div class="card sect"><div class="secthead"><h3>الفصول والطلاب</h3><span class="muted">${classesOf(t).length} فصل · ${list.length} طالب</span></div>
+      ${list.length?classesOf(t).map(c=>`
+        <div class="classblock">
+          <div class="classhead"><b>فصل ${esc(c.name)}</b><span class="muted">${c.students.length} طالب</span></div>
+          <div class="tablewrap"><table class="otable">
+            <thead><tr><th>الطالب</th><th>رقم ولي الأمر</th><th>حضور</th><th>غياب</th><th>نسبة الحضور</th><th>متوسط الدرجات</th><th>النسبة العامة</th></tr></thead>
+            <tbody>${c.students.map(rowFor).join('')}</tbody></table></div>
+        </div>`).join(''):'<div class="empty sm">الفصل لسه فاضي</div>'}
     </div>
     <div class="card sect"><div class="secthead"><h3>التقييمات</h3><span class="muted">${as.length} تقييم</span></div>
       ${assess||'<div class="empty sm">لسه مفيش تقييمات</div>'}
     </div>`;
+}
+function rowFor(s){
+  const st=stat(s.id);
+  const cls=st.overall==null?'':st.overall>=75?'good':st.overall>=50?'mid':'bad';
+  return `<tr><td><div class="tname"><span class="av sm">${esc((s.name||'?').trim().charAt(0))}</span><b>${esc(s.name)}</b></div></td>
+    <td class="num" dir="ltr">${esc(s.phone||'—')}</td>
+    <td class="num">${st.p}</td><td class="num">${st.a}</td>
+    <td class="num">${pct(st.att)}</td><td class="num">${pct(st.gr)}</td>
+    <td class="num"><span class="spct ${cls}">${pct(st.overall)}</span></td></tr>`;
 }
 function studentsView(){
   const q=S.sq.trim().toLowerCase();
@@ -227,7 +243,7 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='oq'){S.q=t.value;const l=$('#olist');if(l){const q=S.q.trim().toLowerCase();
       const list=S.D.teachers.filter(x=>!q||[x.name,x.email,x.phone,x.class_name].filter(Boolean).join(' ').toLowerCase().indexOf(q)>=0);
-      l.innerHTML=list.length?`<div class="card tablewrap"><table class="otable"><thead><tr><th>المعلم</th><th>الفصل</th><th>التليفون</th><th>الطلاب</th><th>التقييمات</th><th>سجّل في</th><th>آخر دخول</th><th></th></tr></thead><tbody>${list.map(teacherRow).join('')}</tbody></table></div>`:`<div class="card empty">مفيش معلم بالبحث ده</div>`;
+      l.innerHTML=list.length?`<div class="card tablewrap"><table class="otable"><thead><tr><th>المعلم</th><th>الفصول</th><th>التليفون</th><th>الطلاب</th><th>التقييمات</th><th>سجّل في</th><th>آخر دخول</th><th></th></tr></thead><tbody>${list.map(teacherRow).join('')}</tbody></table></div>`:`<div class="card empty">مفيش معلم بالبحث ده</div>`;
       const c=$('#ocount');if(c)c.textContent=list.length+' من '+S.D.teachers.length+' معلم';}}
   if(t.id==='osq'){S.sq=t.value;const p=$('#opane');if(p){p.innerHTML=studentsView();const n=$('#osq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}}
 });
