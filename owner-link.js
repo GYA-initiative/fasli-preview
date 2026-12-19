@@ -24,7 +24,11 @@ const I={
   phone:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h3l1.5 4-2 1.5a10 10 0 0 0 5 5l1.5-2 4 1.5v3A2 2 0 0 1 17.8 18C10.7 17.4 6.6 13.3 6 6.2A2 2 0 0 1 7 3.5z"/></svg>'
 };
 
-const KEY=(new URLSearchParams(location.search).get('k')||'').trim();
+const QS=new URLSearchParams(location.search);
+const ACT=(QS.get('act')||'').trim();
+const KEY=(QS.get('k')||'').trim();
+const SESS_STORE='fasli_owner_session';
+let SESSION='';
 const S={D:null,st:{},as:{},att:{},gr:{},msgs:[],view:'teachers',tid:null,q:'',sq:'',room:'group',timer:null};
 const root=document.getElementById('root');
 const _st=document.createElement('style');
@@ -220,15 +224,19 @@ async function send(){
   const i=$('#ochatin');if(!i)return;
   const t=i.value.trim();if(!t)return;
   i.value='';
-  const {error}=await sb.rpc('fasli_owner_send',{p_key:KEY,p_room:S.room,p_body:t});
+  const {error}=SESSION
+    ? await sb.rpc('fasli_owner_send_session',{p_session:SESSION,p_room:S.room,p_body:t})
+    : await sb.rpc('fasli_owner_send',{p_key:KEY,p_room:S.room,p_body:t});
   if(error){toast('الرسالة مبعتتش');i.value=t;return}
   await refresh();pane();
   const b=$('#ochat');if(b)b.scrollTop=b.scrollHeight;
 }
 async function refresh(){
-  const {data,error}=await sb.rpc('fasli_owner_bundle',{p_key:KEY});
-  if(error||!data)return false;
-  S.D=data;index();return true;
+  let r;
+  if(SESSION) r=await sb.rpc('fasli_owner_bundle_session',{p_session:SESSION});
+  else r=await sb.rpc('fasli_owner_bundle',{p_key:KEY});
+  if(r.error||!r.data)return false;
+  S.D=r.data;index();return true;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
@@ -248,10 +256,32 @@ document.addEventListener('input',e=>{
   if(t.id==='osq'){S.sq=t.value;const p=$('#opane');if(p){p.innerHTML=studentsView();const n=$('#osq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}}
 });
 
+function cleanUrl(){
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+}
 (async function boot(){
-  if(!KEY){root.innerHTML='';return}
+  // 1) لينك التفعيل: مرة واحدة بس، بيدّي جلسة على الجهاز ده
+  if(ACT){
+    try{
+      const r=await sb.rpc('fasli_activate',{p_token:ACT});
+      if(!r.error&&r.data){ SESSION=r.data; try{localStorage.setItem(SESS_STORE,SESSION)}catch(e){} }
+    }catch(e){}
+  }
+  // 2) جلسة محفوظة على الجهاز
+  if(!SESSION){
+    try{SESSION=localStorage.getItem(SESS_STORE)||''}catch(e){SESSION=''}
+    if(SESSION){
+      try{
+        const c=await sb.rpc('fasli_session_ok',{p_session:SESSION});
+        if(c.error||c.data!==true){ SESSION=''; try{localStorage.removeItem(SESS_STORE)}catch(e){} }
+      }catch(e){ SESSION=''; }
+    }
+  }
+  // 3) الجلسة بقت هي التصريح — المفتاح في اللينك بيتشال من العنوان
+  if(SESSION) cleanUrl();
+  if(!SESSION&&!KEY){ location.replace('index.html'); return; }
   const ok=await refresh();
-  if(!ok){root.innerHTML='';return}
+  if(!ok){ root.innerHTML=''; return; }
   shell();
   setInterval(refresh,15000);
 })();
